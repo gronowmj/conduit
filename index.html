@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Conduit">
+<meta name="format-detection" content="telephone=no">
+<title>Conduit</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<main id="app">
+  <header class="top">
+    <button class="circ" id="btnBack" aria-label="Previous days">
+      <svg viewBox="0 0 24 24"><path d="M19 12H6M11 6l-6 6 6 6"/></svg>
+    </button>
+    <div class="titles">
+      <div class="title"><span id="title">Conduit</span> <span class="size" id="size">13x13</span></div>
+      <div class="date" id="date"></div>
+    </div>
+    <button class="circ" id="btnSettings" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5"/></svg>
+    </button>
+  </header>
+  <div class="spacer s1"></div>
+  <div class="status" id="status">
+    <span id="stFlows">flows: 0/0</span>
+    <span id="stMoves">moves: 0</span>
+    <span id="stBest">best: -</span>
+    <span id="stPipe">pipe: 0%</span>
+  </div>
+  <div class="board" id="board">
+    <canvas id="cv"></canvas>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="spacer s2"></div>
+  <footer class="controls">
+    <button class="circ" id="btnUndo" aria-label="Undo">
+      <svg viewBox="0 0 24 24"><path d="M5.5 9.5A7.5 7.5 0 1 1 6 16"/><path d="M5 4.5v5h5"/></svg>
+    </button>
+    <button class="hint" id="btnHint" aria-label="Hint">
+      <svg viewBox="0 0 64 64">
+        <g class="rays"><path d="M32 3v6M14.5 8.5l3.5 5M49.5 8.5l-3.5 5M5 21l6 2M59 21l-6 2"/></g>
+        <circle class="ring" cx="32" cy="40" r="24"/>
+        <path class="bulb" d="M32 23c-6.4 0-11 4.7-11 10.5 0 3.9 2 6.4 4 8.4 1.4 1.4 2 2.7 2 4.1h10c0-1.4.6-2.7 2-4.1 2-2 4-4.5 4-8.4C43 27.7 38.4 23 32 23z"/>
+        <path class="base" d="M27.5 50h9M28.5 53.5h7M30 57h4"/>
+        <path class="heart" d="M29 33.5c1.2-1.6 3-0.6 3 0.8 0-1.4 1.8-2.4 3-0.8 1 1.4-0.6 3-3 4.6-2.4-1.6-4-3.2-3-4.6z"/>
+      </svg>
+      <span class="badge" id="hintBadge" hidden>0</span>
+    </button>
+    <button class="circ" id="btnRestart" aria-label="Restart">
+      <svg viewBox="0 0 24 24"><path d="M19.5 9.5A8 8 0 0 0 5 8.5M4.5 14.5A8 8 0 0 0 19 15.5"/><path d="M5 4v4.8h4.8M19 20v-4.8h-4.8"/></svg>
+    </button>
+  </footer>
+</main>
+
+<div class="sheet" id="sheetSettings" hidden>
+  <div class="panel">
+    <h2>Settings</h2>
+    <label class="row"><span>Sound</span><input type="checkbox" id="optSound" checked><i class="sw"></i></label>
+    <button class="row link" id="openArchive"><span>Previous days</span><span>›</span></button>
+    <p class="howto">Join each pair of matching dots with a pipe. Pipes can't cross, and every square must be filled. Tap a dot to clear its pipe. A move counts each time you switch to a different colour. Hints fill one whole pipe.</p>
+    <button class="close">Done</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheetArchive" hidden>
+  <div class="panel">
+    <h2>Conduit puzzles</h2>
+    <ul class="days" id="days"></ul>
+    <button class="close">Close</button>
+  </div>
+</div>
+
+<div class="result" id="result" hidden>
+  <div class="card">
+    <div class="big" id="resTitle">Perfect!</div>
+    <div class="sub" id="resSub"></div>
+    <div class="stats">
+      <div><b id="resMoves">0</b><span>moves</span></div>
+      <div><b id="resHints">0</b><span>hints</span></div>
+      <div><b id="resTime">0:00</b><span>time</span></div>
+    </div>
+    <button class="share" id="btnShare">Share</button>
+    <button class="ghost" id="btnResClose">View board</button>
+  </div>
+</div>
+<button class="pill" id="viewResult" hidden>Solved · view result</button>
+<div class="toast" id="toast"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="app.js"></script>
+</body>
+</html>
