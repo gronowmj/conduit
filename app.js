@@ -27,11 +27,30 @@ function dayNo(s) { return Math.round((new Date(s + 'T12:00:00Z') - new Date(FIR
 // ---------- audio ----------
 let actx = null, soundOn = LS.get('conduit:sound', true);
 function unlockAudio() {
-  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); }
-  if (actx.state === 'suspended') actx.resume();
-  if (!unlockAudio.done) { // play a silent buffer once (iOS)
-    const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(0); unlockAudio.done = true;
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC();
+    actx.onstatechange = flushPending;
   }
+  if (actx.state !== 'running' && actx.state !== 'closed') {
+    const r = actx.resume(); if (r && r.then) r.then(flushPending, () => {});
+    // play a silent buffer on each attempt until running (some iOS versions need it inside touchend)
+    const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(0);
+  }
+}
+// iOS Safari only unlocks audio on a completed tap, so also unlock on touchend/click, and on return to the page
+['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && actx) unlockAudio(); });
+// sounds asked for while audio is still starting are held briefly and played once it is running
+let pending = [];
+function flushPending() {
+  if (!actx || actx.state !== 'running') return;
+  const now = performance.now(), q = pending, limit = flushPending.started ? 500 : 2000; pending = []; flushPending.started = true;
+  q.forEach(([t, fn]) => { if (now - t < limit && soundOn && !document.hidden) fn(); });
+}
+function deferred(fn) {
+  if (!soundOn || !actx || document.hidden) return true;
+  if (actx.state === 'running') return false;
+  pending.push([performance.now(), fn]); return true;
 }
 function tone(freq, t, dur, vol, type) {
   const o = actx.createOscillator(), g = actx.createGain();
@@ -45,7 +64,7 @@ let _master = null;
 function master() { if (!_master) { _master = actx.createGain(); _master.gain.value = 0.5; _master.connect(actx.destination); } return _master; }
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
 function sndConnect(i) {
-  if (!soundOn || !actx) return;
+  if (deferred(() => sndConnect(i))) return;
   const t = actx.currentTime + 0.005, f = 523.25 * Math.pow(2, SCALE[Math.min(i, SCALE.length - 1)] / 12);
   // soft "pop": quick pitch-dropping sine + bell partial
   const o = actx.createOscillator(), g = actx.createGain();
@@ -55,7 +74,7 @@ function sndConnect(i) {
   tone(f * 2, t + 0.02, 0.35, 0.06, 'triangle');
 }
 function sndSolved() {
-  if (!soundOn || !actx) return;
+  if (deferred(sndSolved)) return;
   const t = actx.currentTime + 0.05;
   [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => {
     const f = 392 * Math.pow(2, s / 12);
@@ -64,7 +83,7 @@ function sndSolved() {
   });
   [0, 4, 7].forEach(s => tone(392 * Math.pow(2, (s + 12) / 12), t + 0.6, 1.4, 0.06, 'sine'));
 }
-function sndTick() { if (soundOn && actx) tone(880, actx.currentTime + 0.003, 0.05, 0.02, 'sine'); }
+function sndTick() { if (!deferred(sndTick)) tone(880, actx.currentTime + 0.003, 0.05, 0.02, 'sine'); }
 
 // ---------- state ----------
 let P = null;            // puzzle {no,date,size,dots,sol}
